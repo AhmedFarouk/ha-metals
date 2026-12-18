@@ -1,5 +1,7 @@
 # HA Metals | Precious Metals Intelligence Center
 
+[![Source checks](https://github.com/AhmedFarouk/ha-metals/actions/workflows/source-checks.yml/badge.svg)](https://github.com/AhmedFarouk/ha-metals/actions/workflows/source-checks.yml)
+
 **PHP 8 · MySQL · Arabic RTL / English LTR · PWA · REST API**
 
 HA Metals is a self-hosted precious-metals market monitoring application for businesses and developers. It collects, normalizes and presents gold, silver and official exchange-rate observations across Egypt, the United Arab Emirates, Saudi Arabia and the United States. The public homepage defaults to the current-price display.
@@ -118,3 +120,9 @@ Run `bash tools/qa.sh` against a configured development/staging installation wit
 ## Status and rights
 
 Public source snapshot: 5.8.0 R12, with publication-specific configuration sanitization. No production database, credentials or operational files are included. The repository is public for inspection; no open-source license has been granted. Any redistribution or licensing permission beyond GitHub's applicable terms must be obtained from the rights holder. Provider names and trademarks belong to their respective owners.
+
+## Related HA projects
+
+- [HA Metals Accounts](https://github.com/AhmedFarouk/ha-metals-accounts) — a self-hosted customer balance ledger for precious metals and cash.
+- [HA WhatsApp Price Publisher](https://github.com/AhmedFarouk/ha-whatsapp-price-publisher) — configurable price update publishing based on a JSON price feed.
+- [HA HR](https://github.com/AhmedFarouk/hr) — early HR management development prototype.
