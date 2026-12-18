@@ -1,0 +1,38 @@
+# Deployment secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+# Runtime data
+/storage/*
+!/storage/.gitkeep
+!/storage/cache/
+!/storage/logs/
+!/storage/sessions/
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+/public/uploads/*
+!/public/uploads/.htaccess
+# Local files and backups
+*.log
+*.sqlite*
+*.sql.gz
+*.bak
+*.zip
+*.tar.gz
+*.swp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+__pycache__/
+vendor/
+node_modules/

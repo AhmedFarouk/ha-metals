@@ -1,0 +1,42 @@
+DirectoryIndex index.php
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule (^|/)\.(?:git|github)(?:/|$) - [F,L,NC]
+
+# Never expose application internals.
+RewriteRule ^(?:app|database|storage|tools|docs)(?:/|$) - [F,L,NC]
+
+# Front controller for public/admin/API routes.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Secrets and implementation files.
+<FilesMatch "^(?:\.env(?:\..*)?|composer\.(?:json|lock)|.*\.sql|.*\.log)$">
+Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Versioned static assets may be cached aggressively; live HTML/API responses set no-store themselves.
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType text/css "access plus 30 days"
+ExpiresByType application/javascript "access plus 30 days"
+</IfModule>
+
+# Dynamic PHP responses are version-sensitive and must not be served from stale host/proxy caches.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(?:php)$">
+    Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header always set Pragma "no-cache"
+  </FilesMatch>
+</IfModule>

@@ -1,0 +1,20 @@
+name: Source checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax (runner PHP)
+        run: find . -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: JavaScript syntax
+        run: find public/assets/js -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Static and JavaScript audits
+        run: |
+          python3 tools/r11-static-audit.py
+          python3 tools/seo-r12-static.py
+          for f in tools/*.cjs; do node "$f"; done

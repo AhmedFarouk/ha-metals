@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/bootstrap.php';
+use HM5\Integration\PriceExport;
+use HM5\Core\{View,Config};
+use HM5\Market\CountryCatalog;
+set_error_handler(static function(int $severity,string $message,string $file,int $line):bool{if(!(error_reporting()&$severity))return false;throw new ErrorException($message,0,$severity,$file,$line);});
+$n=0;function check(bool $ok,string $name):void{global $n;if(!$ok){echo "FAIL $name\n";exit(1);}echo 'PASS '.(++$n).' '.$name."\n";}
+$o=PriceExport::options(['country'=>'egypt']);check($o['country']==='EG'&&$o['purities']['gold']==='21'&&$o['assets']===['gold','silver'],'default options');
+$o2=PriceExport::options(['country'=>'AE','lang'=>'en','assets'=>'silver','metrics'=>'highest_sell,average_buy','fx'=>'0']);check($o2['purities']['gold']==='24'&&$o2['metrics']===['average_buy','highest_sell'],'country and metric filtering');
+foreach([['country'=>['EG']],['country'=>'XX'],['assets'=>'gold,oil'],['metrics'=>'mid'],['gold_purity'=>'25'],['silver_purity'=>'999x'],['fx'=>'yes'],['lang'=>'fr']] as $bad){try{PriceExport::options($bad);$ok=false;}catch(InvalidArgumentException){$ok=true;}check($ok,'reject '.array_key_first($bad));}
+$stats=['gold'=>['average_buy'=>100.0,'average_sell'=>101.0,'highest_sell'=>102.0,'contributors'=>3,'updated_at'=>date('Y-m-d H:i:s'),'highest_source'=>'مصدر','highest_source_en'=>'Source'],'silver'=>['average_sell'=>null,'contributors'=>0]];
+$fx=['mid'=>50.123456,'buy'=>50.0,'sell'=>50.25,'contributors'=>1,'updated_at'=>date('Y-m-d H:i:s'),'freshness_state'=>'live','sources'=>['cbe']];
+$d=PriceExport::format($o,$stats,$fx);check($d['metals']['gold']['prices']['average_sell']===101.0,'numeric price');check($d['metals']['gold']['prices']['highest_sell']===102.0,'highest current price');check($d['metals']['silver']['prices']['average_buy']===null&&$d['metals']['silver']['basis']==='unavailable','no theoretical fallback / missing buy');check($d['official_fx']['kind']==='official'&&$d['official_fx']['mid']===50.123456,'official FX precision');check(str_contains($d['metals']['gold']['updated_at'],'T'),'ISO timestamp');
+$filtered=PriceExport::format($o2,$stats,$fx);check(array_keys($filtered['metals'])===['silver']&&array_keys($filtered['metals']['silver']['prices'])===['average_buy','highest_sell']&&$filtered['official_fx']===null,'filtered response and disabled FX');
+$other=PriceExport::format(PriceExport::options(['lang'=>'en']),$stats,$fx);check($d['price_revision']===$other['price_revision']&&$d['data_revision']===$other['data_revision'],'language independent revisions');
+$changed=$stats;$changed['gold']['updated_at']=date('Y-m-d H:i:s',time()-2);$d2=PriceExport::format($o,$changed,$fx);check($d['price_revision']===$d2['price_revision']&&$d['data_revision']!==$d2['data_revision'],'timestamp-only revision');
+$changed['gold']['average_sell']=105.0;$d3=PriceExport::format($o,$changed,$fx);check($d['price_revision']!==$d3['price_revision'],'price revision changes');
+$us=PriceExport::format(PriceExport::options(['country'=>'US']),[],['mid'=>1,'updated_at'=>date('Y-m-d H:i:s'),'freshness_state'=>'live']);check($us['official_fx']['kind']==='identity','USD identity is labeled');
+check(!isset($d['refresh_token'],$d['collector'],$d['sources']),'no internal tokens or collector payload');
+$base=Config::basePath();$_SERVER['REQUEST_URI']=$base.'/ar/markets/current-price';
+foreach(['ar','en'] as $lang){$opts=PriceExport::options(['lang'=>$lang]);$data=PriceExport::format($opts,$stats,$fx);$seo=['title'=>'Current prices','description'=>'Price display','canonical_url'=>'https://example.test/'.$lang.'/markets/current-price','robots'=>'index,follow'];$h=View::render('current_price',compact('lang','base','seo','data')+['options'=>$opts,'refreshToken'=>'test']);check(substr_count($h,'data-tv-country=')===4,'four country switches '.$lang);check(substr_count($h,'data-tv-metric=')===6,'six price tiles '.$lang);check(str_contains($h,'data-tv-fx')&&str_contains($h,'current-price.js')&&str_contains($h,'portal.js'),'FX, reload and original scheduler '.$lang);check(str_contains($h,'/markets/price-api')&&str_contains($h,'data-hm-install'),'nav and existing enhancements '.$lang);$seo['canonical_url']='https://example.test/'.$lang.'/markets/price-api';$h=View::render('price_api',compact('lang','base','seo')+['refreshToken'=>'test']);check(str_contains($h,'data-gold-purity')&&str_contains($h,'price_revision')&&str_contains($h,'data_revision')&&str_contains($h,'urllib.request'),'API code samples '.$lang);}
+$src=file_get_contents(Config::root().'/public/assets/js/current-price.js');check(!str_contains($src,'location.reload')&&!str_contains($src,'setInterval')&&!str_contains($src,'fetch('),'TV JavaScript optional fullscreen only');
+$src=file_get_contents(Config::root().'/public/assets/js/price-widget.js');check(str_contains($src,"credentials:'omit'")&&!str_contains($src,'innerHTML')&&str_contains($src,'60000'),'widget safe text rendering and polling');
+echo "ALL $n PRICE EXPORT CHECKS PASSED\n";

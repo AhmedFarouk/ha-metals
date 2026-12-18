@@ -1,0 +1,23 @@
+<?php
+declare(strict_types=1);
+$root=dirname(__DIR__);$tests=[];$a=function(bool $ok,string $name)use(&$tests){$tests[]=[$ok,$name];};
+$app=(string)file_get_contents($root.'/app/Core/App.php');
+$market=(string)file_get_contents($root.'/app/Views/market.php');
+$cmp=(string)file_get_contents($root.'/app/Views/comparison.php');
+$cmpJs=(string)file_get_contents($root.'/public/assets/js/comparison.js');
+$renderer=(string)file_get_contents($root.'/app/Market/ComparisonSvgRenderer.php');
+$chartRenderer=(string)file_get_contents($root.'/app/Market/ChartSvgRenderer.php');
+$a(str_contains($app,'self::marketPage($m[1],\'EG\',$m[2],$base)'),'Egypt gold/silver routes use shared marketPage');
+$a(str_contains($app,'self::marketPage($m[1],$code,$m[3],$base)'),'country gold/silver routes use shared marketPage');
+$a(str_contains($market,"['1h','6h','24h','7d','30d']"),'all detail chart ranges defined');
+$a(str_contains($market,'data-mode="line"')&&str_contains($market,'data-mode="candle"'),'line/candle progressive links present');
+$a(str_contains($market,'ChartService())->get($country,$asset,$purity,$chartRange)'),'detail SSR self-heal is dynamic by country/asset/purity/range');
+$a(str_contains($chartRenderer,"'candle'"),'server renderer supports candles');
+$a(str_contains($cmp,'<form class="v4-panel comparison-filter-v4"')&&str_contains($cmp,'method="get"'),'comparison filters work without JavaScript');
+$a(str_contains($cmp,'ComparisonSvgRenderer::render'),'comparison SVG is server rendered');
+$a(str_contains($cmp,'SSR-R3'),'comparison chart exposes SSR-R3 marker');
+$a(str_contains($renderer,'final class ComparisonSvgRenderer'),'comparison SVG renderer exists');
+$a(str_contains($cmpJs,"createElementNS('http://www.w3.org/2000/svg'"),'comparison live update uses SVG');
+$a(!str_contains($cmp,'<canvas id="comparisonChart"'),'comparison view no longer depends on canvas');
+$a(!str_contains($cmpJs,'.getContext('),'comparison JS no longer depends on canvas context');
+$fail=0;foreach($tests as[$ok,$name]){echo($ok?'PASS':'FAIL')."  $name\n";if(!$ok)$fail++;}echo"\n".(count($tests)-$fail).'/'.count($tests)." passed\n";exit($fail?1:0);

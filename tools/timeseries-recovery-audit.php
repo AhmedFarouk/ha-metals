@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+$root=dirname(__DIR__);$tests=[];$a=function(bool $ok,string $name,string $detail='')use(&$tests){$tests[]=[$ok,$name,$detail];};$r=static fn(string $p)=>(string)@file_get_contents($p);
+$ts=$r($root.'/app/Market/TimeSeriesService.php');$candle=$r($root.'/app/Market/CandleService.php');$chart=$r($root.'/app/Market/ChartService.php');$ind=$r($root.'/app/Market/IndicatorService.php');$snap=$r($root.'/app/Market/SnapshotService.php');$overview=$r($root.'/app/Market/OverviewService.php');$collector=$r($root.'/app/Market/CollectorService.php');$cron=$r($root.'/cron.php');$deploy=$r($root.'/deploy-finalize.php');$app=$r($root.'/app/Core/App.php');$admin=$r($root.'/app/Admin/AdminService.php');$view=$r($root.'/app/Views/admin_system.php');$sql=$r($root.'/database/schema.sql');$schema=$r($root.'/app/Core/Schema.php');$env=$r($root.'/.env.example');$runtime=$r($root.'/public/assets/js/runtime-clean-553.js');
+$marketChart=$r($root.'/public/assets/js/market-chart-clean-553.js');
+$a(trim($r($root.'/VERSION'))==='5.8.0','version 5.8.0');
+$a(str_contains($ts,'function heartbeat')&&str_contains($ts,'TIME_SERIES_HEARTBEAT_SECONDS'),'time-series heartbeat implemented');
+$a(str_contains($ts,'function recoverAll')&&str_contains($ts,'TIME_SERIES_BACKFILL_HOURS'),'historical backfill implemented');
+$a(str_contains($ts,'hm5_global_series'),'backfill uses stored global DB history');
+$a(str_contains($ts,'TIME_SERIES_DERIVED_PREMIUM_MIN')&&str_contains($ts,'TIME_SERIES_DERIVED_PREMIUM_MAX'),'derived local premium bounded');
+$a(str_contains($ts,'function derivedSeries'),'read-only derived chart fallback exists');
+$a(str_contains($ts,'function recoverIfSparse')&&str_contains($ts,'timeseries_recovery'),'automatic sparse-history recovery cooldown exists');
+$a(str_contains($candle,'insertDerived')&&str_contains($candle,'is_derived'),'candle service persists derived provenance');
+$a(str_contains($candle,"basis='live_market'")&&str_contains($candle,'is_derived=0'),'live candle replaces derived bucket');
+$a(str_contains($sql,'basis VARCHAR(40)')&&str_contains($sql,'is_derived TINYINT'),'candle provenance schema exists');
+$a(str_contains($schema,"hm5_candles','basis")&&str_contains($schema,"hm5_candles','is_derived"),'candle provenance migration exists');
+$a(str_contains($chart,'count($points)<20')&&str_contains($chart,'derivedSeries'),'chart self-heals sparse materialized history');
+$a(str_contains($chart,'mergePoints'),'real and derived chart points merge');
+$a(str_contains($chart,"'provisional'")&&str_contains($chart,"'series_basis'"),'chart response exposes provenance');
+$a(str_contains($ind,'calculateFromChartPoints')&&str_contains($ind,'cadenceMinutes'),'indicator fallback is cadence-aware');
+$a(str_contains($ind,'derivedPenalty'),'derived history reduces model confidence');
+$a(str_contains($ind,"'provisional'")&&str_contains($ind,"'resolution_minutes'"),'indicator response exposes provisional state/resolution');
+$a(str_contains($snap,'INDICATOR_FALLBACK_ENABLED')&&str_contains($snap,'calculateFromChartPoints'),'detail snapshot computes read-only indicator fallback');
+$a(!preg_match('/\b(?:INSERT|UPDATE|DELETE)\b/i',$snap),'snapshot remains SQL-write free');
+$a(str_contains($overview,'ChartService())->get')&&str_contains($overview,'calculateFromChartPoints'),'country/comparison use chart+indicator recovery');
+$a(!preg_match('/\b(?:INSERT|UPDATE|DELETE)\b/i',$overview),'overview remains SQL-write free');
+$a(str_contains($collector,'TimeSeriesService')&&str_contains($collector,'heartbeat()'),'collector drives minute time-series heartbeat');
+$a(str_contains($collector,'recoverIfSparse')&&str_contains($collector,'globalSeries'),'historical provider success triggers sparse recovery');
+$a(str_contains($cron,'timeseries_heartbeat')&&str_contains($cron,'timeseries_recovery'),'cron drives time-series recovery');
+$a(str_contains($deploy,'TimeSeriesService')&&str_contains($deploy,'recoverAll'),'deploy finalizer attempts history recovery');
+$a(is_file($root.'/timeseries-rebuild.php')&&str_contains($r($root.'/timeseries-rebuild.php'),'yahoo_gold')&&str_contains($r($root.'/timeseries-rebuild.php'),'yahoo_silver'),'manual rebuild bootstraps Yahoo DB history');
+$a(str_contains($app,"'/admin/system/timeseries'")&&str_contains($admin,'recoverTimeSeries'),'admin recovery action routed');
+$a(str_contains($view,'استعادة الرسم والمؤشرات الآن'),'admin recovery button present');
+$a(str_contains($marketChart,'provisional derived global history')&&str_contains($marketChart,'سجل مشتق مؤقتًا'),'UI discloses provisional derived history');
+foreach(['TIME_SERIES_HEARTBEAT_SECONDS','TIME_SERIES_BACKFILL_HOURS','TIME_SERIES_FALLBACK_ENABLED','INDICATOR_FALLBACK_ENABLED'] as $k)$a(str_contains($env,$k),'env exposes '.$k);
+
+$fail=0;foreach($tests as [$ok,$name,$detail]){echo ($ok?'PASS':'FAIL')."  $name".($detail!==''?" :: $detail":'').PHP_EOL;if(!$ok)$fail++;}echo "\n".(count($tests)-$fail).'/'.count($tests)." passed\n";exit($fail?1:0);

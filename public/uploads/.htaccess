@@ -1,0 +1,13 @@
+Options -Indexes
+<FilesMatch "(?i)(?:^\.|\.(?:php[0-9]?|phtml|phar|cgi|pl|py|sh|ini|htaccess)$)">
+Require all denied
+</FilesMatch>
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(?:webp|jpe?g|png)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

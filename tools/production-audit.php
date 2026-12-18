@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/bootstrap.php';
+use HM5\Core\Config;
+
+$tests=[];$a=function(bool $ok,string $name,string $detail='')use(&$tests){$tests[]=[$ok,$name,$detail];};
+$required=['APP_NAME','APP_URL','APP_BASE_PATH','APP_TIMEZONE','APP_KEY','DB_HOST','DB_DATABASE','DB_USERNAME','DB_PASSWORD','ADMIN_USERNAME','ADMIN_PASSWORD','ADMIN_EMAIL','CRON_TOKEN'];
+foreach($required as $k)$a(Config::get($k,'')!=='','env '.$k.' configured');
+$a(Config::get('APP_ENV')==='production','APP_ENV production');
+$a(!Config::bool('APP_DEBUG',true),'APP_DEBUG false');
+$a(filter_var(Config::get('APP_URL'),FILTER_VALIDATE_URL)!==false&&str_starts_with(Config::get('APP_URL'),'https://')&&!str_contains(Config::get('APP_URL'),'example.com'),'production APP_URL');
+$a(str_starts_with(Config::basePath().'/','/'),'APP_BASE_PATH absolute');
+$a(strlen(Config::get('APP_KEY'))>=48,'APP_KEY length');
+$a(strlen(Config::get('CRON_TOKEN'))>=48,'CRON_TOKEN length');
+$a(Config::int('MARKET_REFRESH_SECONDS')===60,'global refresh 60s');
+$a(Config::int('LOCAL_REFRESH_SECONDS')===90,'local refresh 90s');
+$a(Config::int('FX_REFRESH_SECONDS')===300,'FX refresh 300s');
+$a(Config::int('PUBLIC_SNAPSHOT_POLL_SECONDS')<=5,'DB snapshot polling <= 5s');
+$a(Config::int('COLLECTOR_GLOBAL_CONCURRENCY')===3,'shared-host global concurrency 3');
+$a(Config::bool('PUBLIC_REFRESH_TOKEN_REQUIRED',false),'public refresh token required');
+$a(Config::int('PUBLIC_BOOTSTRAP_LOCAL_ATTEMPTS')===1,'bootstrap local attempts 1');
+$a(Config::int('PUBLIC_BOOTSTRAP_SOURCE_TIMEOUT_SECONDS')===3,'bootstrap timeout 3s');
+$a(Config::int('PUBLIC_BOOTSTRAP_OVERVIEW_COOLDOWN_SECONDS')>=20,'overview bootstrap cooldown');
+$a(Config::int('METALS_DEV_MAX_REQUESTS_PER_MONTH')===25,'Metals.dev monthly quota 25');
+$a(Config::get('METALS_DEV_API_KEY')!=='','Metals.dev key configured');
+$a(Config::int('PUBLIC_BROWSER_DRAIN_LIMIT_PER_REQUEST')===3,'browser drain limit 3');
+$a(Config::int('PUBLIC_BROWSER_DRAIN_BUDGET_SECONDS')>=10,'browser drain budget shared-host safe');
+$a(Config::int('EXTERNAL_CRON_RECOMMENDED_SECONDS')===60,'external cron recommended every 60s');
+$a(Config::int('ADMIN_LOGIN_MAX_FAILURES')===5,'admin login max failures 5');
+$a(Config::int('ADMIN_LOGIN_LOCK_SECONDS')>=900,'admin login lock >= 15m');
+$a(Config::int('PURITY_LADDER_MAX_DEVIATION_PERCENT')<=10,'purity ladder deviation <= 10%');
+$a(Config::int('FX_MAX_AGE_SECONDS')<=21600,'FX maximum age <= 6h');
+$ht=(string)file_get_contents(dirname(__DIR__).'/.htaccess');$a(str_contains($ht,'\\.env'),'Apache blocks .env');
+foreach(['storage','storage/cache','storage/logs','database/schema.sql','public/assets/js/runtime-clean-553.js','public/assets/js/market-chart-clean-553.js','app/Market/ComparisonSvgRenderer.php'] as $f)$a(file_exists(dirname(__DIR__).'/'.$f),'required path '.$f);
+$fail=0;foreach($tests as [$ok,$name,$detail]){echo ($ok?'PASS':'FAIL')."  $name".($detail?" :: $detail":'').PHP_EOL;if(!$ok)$fail++;}echo "\n".(count($tests)-$fail).'/'.count($tests)." passed\n";exit($fail?1:0);

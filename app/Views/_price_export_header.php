@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+use HM5\Core\{Config,SiteSettings};
+use HM5\Market\CountryCatalog;
+$ar=$lang==='ar';$e=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
+$root=$base.'/'.$lang.'/markets';$other=$base.'/'.($ar?'en':'ar').'/markets';
+$flags=['EG'=>'🇪🇬','AE'=>'🇦🇪','SA'=>'🇸🇦','US'=>'🇺🇸'];
+$assetUrl=static fn($path)=>$base.'/'.$path.'?v='.rawurlencode(Config::assetVersion($path));
+$cfg=['basePath'=>$base,'lang'=>$lang,'mode'=>$tv?'tv':'overview','refreshToken'=>$refreshToken??'','snapshotPollSeconds'=>5,'schedulerConcurrency'=>Config::int('PUBLIC_SCHEDULER_CONCURRENCY',3),'schedulerTickSeconds'=>Config::int('PUBLIC_SCHEDULER_TICK_SECONDS',15),'autoRefreshEnabled'=>Config::bool('PUBLIC_AUTO_REFRESH_ENABLED',true),'analyticsEnabled'=>Config::bool('ANALYTICS_ENABLED',true)];
+?>
+<!doctype html><html lang="<?=$e($lang)?>" dir="<?=$ar?'rtl':'ltr'?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><?php if($tv&&($tvSettings['auto_refresh']??'0')==='1'):?><meta http-equiv="refresh" content="<?=(int)$tvSettings['refresh_seconds']?>"><?php endif;?><meta name="description" content="<?=$e($seo['description'])?>"><meta name="robots" content="<?=$e($seo['robots'])?>"><link rel="canonical" href="<?=$e($seo['canonical_url'])?>"><title><?=$e($seo['title'])?> | <?=$e(SiteSettings::companyName($lang))?></title><link rel="stylesheet" href="<?=$e($assetUrl('public/assets/css/app.css'))?>"><link rel="stylesheet" href="<?=$e($assetUrl('public/assets/css/price-export.css'))?>"></head>
+<body class="market-page portal-page v4-public-ui <?=$tv?('hm-tv-page'.(($tvSettings['show_header']??'1')==='0'?' hm-tv-no-header':'')):'hm-api-page'?>">
+<header class="v4-public-header"><div class="shell v4-public-header-inner"><a class="pmic-brand" href="<?=$e($root.'/current-price')?>"><span class="pmic-logo">PMIC</span><small>PRECIOUS METALS<br>INTELLIGENCE CENTER</small></a><?php $publicStatusId='portalLiveState';$publicStatusLabel=$ar?'السوق تحت المراقبة':'Watching market';$publicStatusText=$tv?($ar?'عرض الأسعار':'Price display'):($ar?'بدء المزامنة':'Syncing');$lastDataUpdate=$lastDataUpdate??null;require __DIR__.'/_public_update_status.php';?><nav class="v4-public-nav"><a href="<?=$e($root)?>"><?=$ar?'الأسواق':'Markets'?></a><?php foreach(CountryCatalog::all() as $code=>$c):?><a href="<?=$e($root.'/'.$c['slug'])?>"><?=$flags[$code]?> <?=$e($c['name_'.$lang])?></a><?php endforeach;?><a href="<?=$e($root.'/comparison')?>"><?=$ar?'المقارنة':'Compare'?></a><a href="<?=$e($tv?\HM5\Integration\CurrentPriceSettings::url($base,$ar?'en':'ar',$options,$tvSettings['default_country']):$other.'/price-api')?>"><?=$ar?'EN':'AR'?></a></nav></div></header>

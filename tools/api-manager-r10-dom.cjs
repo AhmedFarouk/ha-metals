@@ -1,0 +1,36 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const src=fs.readFileSync(__dirname+'/../public/assets/js/admin-api.js','utf8');
+const elements={};
+function element(k){return elements[k]??= {name:k,textContent:'',value:'',checked:false,hidden:false,disabled:false,dataset:{},events:{},addEventListener(k,f){this.events[k]=f},removeAttribute(k){delete this[k]},focus(){},select(){}};}
+const root=element('api-manager'),form=element('api-form');
+root.dataset={ui:'en',endpoint:'https://example.test/metals/api/v5/export/prices',local:'/metals/api/v5/export/prices',widget:'https://example.test/widget.js'};
+const groups=['gold','silver','fx'];const boxes=Object.fromEntries(groups.map(g=>[g,(g==='fx'?['mid','buy','sell']:['average_buy','average_sell','highest_sell']).map(value=>({name:g+'_fields[]',value,checked:true}))]));
+form.elements={country:{name:'country',value:'EG',selectedOptions:[{dataset:{gold:'21',silver:'999'}}]},lang:{name:'lang',value:'ar'},gold_purity:{name:'gold_purity',value:'21'},silver_purity:{name:'silver_purity',value:'999'}};
+form.querySelectorAll=s=>{let group=groups.find(g=>s.includes(g+'_fields[]'));return boxes[group].filter(b=>!s.includes(':checked')||b.checked)};
+const all=element('all'),none=element('none'),copy=element('copy'),embed=element('embed');
+all.dataset.fields='all';none.dataset.fields='none';copy.dataset.copy='api-url';embed.dataset.copy='api-embed';
+root.querySelectorAll=s=>s==='[data-fields]'?[all,none]:s==='[data-delete]'?[]:[copy,embed];
+element('api-save').dataset.unavailable='0';
+const doc={getElementById:element,execCommand:()=>true};let lastFetch='';
+const fetch=async (u)=>{lastFetch=u;return {ok:true,status:200,json:async()=>({ok:true,metals:{gold:{prices:{average_sell:123}}},official_fx:null})}};
+const context={document:doc,URLSearchParams,AbortController,setTimeout,clearTimeout,performance,fetch,navigator:{clipboard:{writeText:async()=>{}}},window:{confirm:()=>true}};
+vm.runInNewContext(src,context);
+(async()=>{
+assert.match(element('api-url').value,/assets=gold%2Csilver/);
+none.events.click();assert.equal(element('api-save').disabled,true);assert.equal(element('api-test').disabled,true);
+const box=boxes.gold[1];box.checked=true;form.events.change({target:box});
+assert.match(element('api-url').value,/gold_metrics=average_sell/);assert.match(element('api-url').value,/fx=0/);
+assert.equal(element('api-save').disabled,false);
+form.elements.country.value='AE';form.elements.country.selectedOptions=[{dataset:{gold:'24',silver:'999'}}];form.events.change({target:form.elements.country});
+assert.match(element('api-url').value,/gold_purity=24/);
+await element('api-test').events.click();
+assert.match(lastFetch,/^\/metals\/api\/v5\/export\/prices\?/);
+assert.match(element('api-test-status').textContent,/HTTP 200/);
+assert.match(element('api-json').textContent,/123/);
+none.events.click();boxes.fx[2].checked=true;form.events.change({target:boxes.fx[2]});
+assert.match(element('api-url').value,/assets=none/);assert.match(element('api-url').value,/fx_fields=sell/);
+assert.match(element('api-embed').value,/data-fx-fields="sell"/);
+assert.equal(element('api-json').hidden,true);
+all.events.click();assert.match(element('api-url').value,/assets=gold%2Csilver/);
+console.log('PASS DOM harness: initial / clear / gold-only / purity / HTTP mock preview / FX-only / embed / reset / restore all');
+})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,23 @@
+/* HA Metals 5.5.3 clean SVG chart - unique cache-safe asset */
+.market-page .chart-wrap{position:relative;isolation:isolate}
+.market-chart-host{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;z-index:1}
+.market-chart-host svg{display:block;width:100%;height:100%;touch-action:pan-y;user-select:none}
+.market-chart-host .mc-grid{stroke:rgba(130,160,200,.14);stroke-width:1;vector-effect:non-scaling-stroke}
+.market-chart-host .mc-axis{fill:#8298b7;font:11px Inter,"Segoe UI",Tahoma,Arial,sans-serif}
+.market-chart-host .mc-line{fill:none;stroke:#efb83f;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.market-chart-host .mc-area{fill:url(#mc-area-gradient)}
+.market-chart-host .mc-ema20{fill:none;stroke:#59d6df;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.market-chart-host .mc-ema50{fill:none;stroke:#ae83ff;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.market-chart-host .mc-candle-up{stroke:#4fe0ad;fill:rgba(79,224,173,.72);vector-effect:non-scaling-stroke}
+.market-chart-host .mc-candle-down{stroke:#ff6f7d;fill:rgba(255,111,125,.72);vector-effect:non-scaling-stroke}
+.market-chart-host .mc-crosshair{stroke:rgba(255,255,255,.28);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.market-chart-host .mc-hover-dot{fill:#efb83f;stroke:#051426;stroke-width:2;vector-effect:non-scaling-stroke}
+.market-page .chart-empty{z-index:2}
+.market-page .chart-tooltip{z-index:4}
+.market-page .chart-empty.is-error{color:#ff8c96}
+@media(max-width:760px){.market-chart-host .mc-axis{font-size:10px}}
+/* SSR-R3 progressive controls: anchors look identical to buttons and work without JavaScript. */
+.market-page .ranges a,.market-page .chart-mode-buttons a{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--v4-line);background:#07192e;color:#9db1c8;border-radius:7px;padding:7px 10px;cursor:pointer;font-size:10px;font-weight:700;text-decoration:none;line-height:1.2;min-height:30px}
+.market-page .ranges a:hover,.market-page .chart-mode-buttons a:hover{background:#122440;color:#fff}
+.market-page .ranges a.active,.market-page .chart-mode-buttons a.active{color:#fff;border-color:#91722c;background:linear-gradient(145deg,#765920,#27334a)}
+.market-page .ranges a:focus-visible,.market-page .chart-mode-buttons a:focus-visible{outline:2px solid #efb83f;outline-offset:2px}
